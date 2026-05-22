@@ -18,7 +18,7 @@ Zero Skills target what the model doesn't know:
 
 ## Skills
 
-### Slot Sleuth (`code_sleuth.md`)
+### Slot Sleuth (`code-sleuth/SKILL.md`)
 
 EVM storage-safety vulnerability detector. Targets bugs that cause persistent state updates to be lost, overwritten, misdirected, or collide across proxy and upgrade boundaries.
 
@@ -31,6 +31,23 @@ EVM storage-safety vulnerability detector. Targets bugs that cause persistent st
 - Upgrade layout hazards
 
 The skill runs five detection phases with explicit applicability gates. If the contract doesn't have the relevant storage patterns, it doesn't force findings. It encodes heuristics from human experience finding these bugs in production code.
+
+### Vyper (`vyper/SKILL.md`)
+
+Vyper-specific language-semantics and protocol-accounting bug detector. Goes beyond compiler-CVE archaeology to cover the patterns that actually produce exploits in modern Vyper codebases.
+
+**What it finds:**
+
+- `raw_call`/`@raw_return` forwarding bugs (wrong target, wrong return bytes, wrong success state)
+- Factory and blueprint traps in `create_from_blueprint`, `raw_create`, `create_copy_of`, `create_minimal_proxy_to`
+- Reentrancy observation windows including read-only paths consumed by oracles/keepers
+- Module-system drift (`uses:`/`initializes:`/`exports:` mismatches and lock-policy gaps)
+- Interface/ABI drift (`.vyi`, JSON ABIs, `default_return_value`, `skip_contract_check`, mutability mismatches)
+- Bytes/convert/side-effect semantics (`slice`, `concat`, `extract32`, `Bytes[N]` equality, signed/unsigned boundaries)
+- Iterative-solver invariant drift, asymmetric rounding, dust/share inflation, zero-amount state mutation, and multicall sequencing
+- `unsafe_*` and `pow_mod256` arithmetic in value-impacting paths
+
+The skill explicitly demotes compiler-CVE matching as a side branch — it records the version for sharpening evidence but requires a concrete exploit path before reporting any version-dependent bug.
 
 ## Contributing
 
