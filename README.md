@@ -32,7 +32,7 @@ EVM storage-safety vulnerability detector. Targets bugs that cause persistent st
 
 The skill runs five detection phases with explicit applicability gates. If the contract doesn't have the relevant storage patterns, it doesn't force findings. It encodes heuristics from human experience finding these bugs in production code.
 
-### Vyper (`vyper/SKILL.md`)
+### Vyper Vanguard (`vyper-vanguard/SKILL.md`)
 
 Vyper-specific language-semantics and protocol-accounting bug detector. Goes beyond compiler-CVE archaeology to cover the patterns that actually produce exploits in modern Vyper codebases.
 

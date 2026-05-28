@@ -1,6 +1,6 @@
 ---
-name: vyper
-description: Audit Vyper contracts for high-signal language-semantics and protocol-accounting bugs: raw_call/raw_return forwarding, factory and blueprint traps, nonreentrancy observation windows, module/interface drift, byte/convert edge cases, unsafe arithmetic, iterative invariant drift, dust/share bugs, zero-amount state mutation, and multicall sequencing. Use when reviewing Vyper source, Vyper interfaces, JSON ABIs imported into Vyper, or Vyper deployment/build artifacts.
+name: vyper-vanguard
+description: Review Vyper contracts for high-signal language-semantics and protocol-accounting bugs: raw_call/raw_return forwarding, factory and blueprint traps, nonreentrancy observation windows, module/interface drift, byte/convert edge cases, unsafe arithmetic, iterative invariant drift, dust/share bugs, zero-amount state mutation, and multicall sequencing. Use when reviewing Vyper source, Vyper interfaces, JSON ABIs imported into Vyper, or Vyper deployment/build artifacts.
 ---
 
 Analyze Vyper contracts for bugs that come from Vyper-specific semantics or from protocol accounting patterns that Vyper code often uses.
@@ -19,17 +19,6 @@ Proceed if any are present:
 - Vyper-specific primitives such as `raw_call`, `@raw_return`, `send`, `create_from_blueprint`, `raw_create`, `convert`, `slice`, `concat`, `extract32`, `unsafe_*`, `sqrt`, modules, or interfaces
 
 Otherwise do not force findings.
-
-## First pass inventory
-
-Map only what helps the audit:
-
-- compiler/version/build settings, but keep this lightweight
-- value-bearing paths: deposit, withdraw, mint, burn, swap, claim, redeem, borrow, repay, liquidate, execute, multicall
-- all external interactions: `extcall`, `staticcall`, `raw_call`, `send`, token transfers, callbacks, delegate/static calls
-- all proxy/factory paths: `@raw_return`, `create_minimal_proxy_to`, `create_copy_of`, `create_from_blueprint`, `raw_create`, `salt`, `code_offset`
-- all modules/interfaces: `import`, `uses`, `initializes`, `exports`, `implements`, `__at__`, `.vyi`, JSON ABI interfaces
-- all numerical state machines: iterative solvers, invariant formulas, share math, cached rates, cached supply, timestamps, virtual shares, dust handling
 
 ## High-signal probes
 
@@ -131,29 +120,3 @@ Report when:
 - `multicall` or arbitrary sequencing combines individually harmless functions into state drift
 
 Check `unsafe_add`, `unsafe_sub`, `unsafe_mul`, `unsafe_div`, `pow_mod256`, and hand-written `A - B * C` formulas. Report only with operand provenance and a value-impacting path.
-
-## False-positive controls
-
-Do not report:
-
-- Vyper usage alone
-- a compiler version alone
-- a historical advisory without matching code and impact
-- a primitive such as `raw_call`, `convert`, `slice`, `send`, `@raw_return`, `unsafe_*`, or `create_*` by itself
-- view-only behavior unless a protocol decision consumes it
-- rounding dust that is explicitly bounded and accounted for
-- zero-amount calls that are true no-ops with no downstream consumer
-- module/interface mismatches when the target ABI or exported surface cannot be checked
-- owner/admin-only behavior unless it affects deployed child identity, upgrade safety, live accounting, or persistent user funds
-
-## Required finding shape
-
-For every finding, include:
-
-- file, function, and exact lines
-- why this is Vyper-specific or Vyper-amplified
-- actor and reachable sequence
-- affected state variables, child contracts, return bytes, or accounting values
-- expected invariant vs actual behavior
-- impact: wrong amount, wrong recipient, locked funds, bad authority, bad child code, or repeatable state drift
-- minimal fix: split side effects, validate return lengths, check success, pin/verify targets, verify child code, reorder accounting, add bounds/domain checks, add virtual shares/minimums, make module initialization/export explicit, or remove unsafe arithmetic
