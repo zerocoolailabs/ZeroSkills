@@ -1,62 +1,57 @@
 ---
 name: symmetry-sniper
-description: Find asymmetric logic in paired smart-contract operations that should mirror each other — deposit/withdraw, mint/burn, stake/unstake, add/remove, open/close, and single-vs-batch variants — where the mismatch breaks an invariant, omits a check present on only one side, or lets an attacker extract value by round-tripping. Use when reviewing contracts that expose paired or inverse state-changing entry points.
+description: Find asymmetric logic in paired smart-contract operations that should mirror each other (deposit/withdraw, mint/burn, stake/unstake, add/remove, open/close, and single-vs-batch variants) where the mismatch breaks an invariant, omits a check present on only one side, or lets an attacker extract value by round-tripping. Use when reviewing contracts that expose paired or inverse state-changing entry points.
 ---
 
-Analyze the codebase for symmetry violations: paired operations that should be logical inverses (or strict mirrors) but differ in ways that break invariants, bypass checks, or create profit/leakage paths.
+Analyze the codebase for symmetry violations: paired operations that should be logical inverses or strict mirrors but differ in ways that break invariants, bypass checks, or create profit and leakage paths.
 
-Only report issues that can cause an invariant break, unauthorized state change, value extraction, fund leakage, locked funds, or accounting drift an attacker can force.
+Only report issues that can cause an invariant break, unauthorized state change, value extraction, fund leakage, locked funds, or accounting drift an attacker can force. A difference that is documented and safe, internal-only with no attacker reach, or that does not move security-critical state is not a finding.
 
 ## Applicability gates
 
-Only report if you can support an expected symmetry:
+Proceed if either is present:
 
-- There are obvious operation pairs by naming/docs/tests/events/interfaces (e.g., deposit/withdraw, mint/burn, stake/unstake, add/remove, open/close), OR
-- There are single vs batch variants (doX vs doMany/multicall) operating on the same core state/assets.
+- obvious operation pairs by naming, docs, tests, events, or interfaces (deposit/withdraw, mint/burn, stake/unstake, add/remove, open/close)
+- single vs batch variants (doX vs doMany/multicall) operating on the same core state or assets
 
 Otherwise do not force findings.
 
-## Workflow
+## High-signal probes
 
-### 1) Identify candidate pairs
+### 1) Map the candidate pairs
 
-- Use naming patterns, events, interfaces, and tests to map pairs.
-- Include router/wrapper functions vs underlying core functions.
+Use naming, events, interfaces, and tests to identify operations that are meant to mirror. Include router and wrapper functions against the underlying core functions they call.
 
-### 2) Build a side-by-side "state + value diff" for each pair
+Establish the intended symmetry before judging any difference. If no pair is actually meant to mirror, do not report.
 
-Compare:
+### 2) Diff state and value across the pair
 
-- State updates (which mappings/struct fields/totals change and by how much).
-- Asset movements (token/ETH transfers, fee collection, burns, escrow changes).
-- Authorization and validation (roles, ownership, allowlists, pausing, limits).
-- Rounding and fee math (especially if a round-trip could yield profit).
-- Edge cases (zero, max, boundary conditions, partial fills, cancellation paths).
+For each pair, compare the two sides directly:
 
-### 3) Batch vs single parity checks
+- state updates (which mappings, struct fields, and totals change, and by how much)
+- asset movements (token/ETH transfers, fee collection, burns, escrow changes)
+- edge cases (zero, max, boundary conditions, partial fills, cancellation paths)
 
-For batch/multi operations:
+Report when the pair fails to conserve or correctly invert the quantity it tracks (shares, totalAssets, balances, debt) and an attacker can gain value or lock redemptions.
 
-- Ensure per-item validation and access control is preserved.
-- Ensure limits/caps apply per-item or per-batch as intended (and cannot be bypassed).
-- Ensure failures are handled intentionally (atomic vs partial) and cannot be abused for griefing or accounting drift.
+### 3) Authorization parity
 
-## True-positive criteria
+Check that every sensitive guard on one side has a counterpart on the other: roles, ownership, allowlists, pausing, limits.
 
-Report only if at least one holds with a concrete scenario:
+Report when a check exists on one side but is missing on its counterpart, enabling an unauthorized exit, withdraw, burn, or close.
 
-- **Invariant break:** the pair fails to conserve or correctly invert the relevant quantity (shares, totalAssets, balances, debt) and an attacker can gain value or lock redemptions.
-- **Authorization mismatch:** a sensitive check exists on one side but is missing on its counterpart, enabling unauthorized exit/withdraw/burn/close.
-- **Fee/rounding asymmetry:** an attacker can round-trip to extract value or bypass fees.
-- **Batch bypass:** the batch path skips a check/constraint present in the single path and an attacker can exploit it.
+### 4) Rounding, fees, and round-trips
 
-## False-positive filters
+Look at the direction each side rounds and how fees apply across a full cycle.
 
-- Differences that are explicitly documented and demonstrably safe (e.g., withdraw has extra safety checks but no bypass).
-- Functions that are internal-only and not reachable from attacker-controlled entry points.
-- Symmetry differences that do not affect security-critical state or asset movement.
+Report when an attacker can round-trip a pair to extract value or skip a fee, or when repeated cycles produce attacker-favorable drift.
 
-## Reporting requirements
+### 5) Batch versus single parity
 
-- Show both functions (names + key lines), the exact asymmetry, and the minimal exploit or invariant-failure sequence.
-- Provide a concrete fix: unify logic in a shared internal function, mirror missing checks/state updates, or enforce per-item validation in batch paths.
+For batch and multicall operations, the per-item behavior must match the single path:
+
+- per-item validation and access control are preserved
+- limits and caps apply per-item or per-batch as intended and cannot be bypassed
+- failures are handled intentionally (atomic vs partial) without enabling griefing or accounting drift
+
+Report when the batch path skips a check or constraint the single path enforces and an attacker can exploit it.
