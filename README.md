@@ -49,6 +49,19 @@ Vyper-specific language-semantics and protocol-accounting bug detector. Goes bey
 
 The skill explicitly demotes compiler-CVE matching as a side branch — it records the version for sharpening evidence but requires a concrete exploit path before reporting any version-dependent bug.
 
+### Symmetry Sniper (`symmetry-sniper/SKILL.md`)
+
+Paired-operation asymmetry detector. Finds places where two functions that should mirror each other do not — the round-trip that nets a profit, the guard that protects one side but not its counterpart, the ledger that updates going in but not coming out.
+
+**What it finds:**
+
+- Invariant breaks where a pair fails to conserve or invert the relevant quantity (shares, totalAssets, balances, debt)
+- Authorization mismatches where a sensitive check exists on one side of a pair but is missing on the other
+- Fee/rounding asymmetry that can be round-tripped to extract value or bypass fees
+- Batch bypasses where a `doMany`/multicall path skips a check the single path enforces
+
+It gates on whether an expected symmetry can actually be established from naming, events, interfaces, or tests, and requires a concrete exploit or invariant-failure sequence before reporting. Running inside Zero Cool's own engine since January 2026, it has surfaced 240 confirmed findings (20 critical, 105 high, 115 medium), including the issue published as H-01 in the Code4rena Panoptic: Next Core report.
+
 ## Contributing
 
 Build a skill that finds real vulnerabilities, the kind that live outside the training distribution, and we'll pay you for it. [Details coming soon.]
