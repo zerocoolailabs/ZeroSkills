@@ -62,6 +62,22 @@ Paired-operation asymmetry detector. Finds places where two functions that shoul
 
 It gates on whether an expected symmetry can actually be established from naming, events, interfaces, or tests, and requires a concrete exploit or invariant-failure sequence before reporting. Running inside Zero Cool's own engine since January 2026, it has surfaced 240 confirmed findings (20 critical, 105 high, 115 medium), including the issue published as H-01 in the Code4rena Panoptic: Next Core report.
 
+### UniV4 Hook Harbinger (`univ4-hook-harbinger/SKILL.md`)
+
+Uniswap v4 hook and integration detector. The PoolManager sequences callbacks, runs pool math, and forces transient currency deltas to settle before an unlock ends. It guarantees nothing above that line. A hook can settle to zero deltas while its own ledger is insolvent, the wrong user holds the output, or one pool has spent another's assets. Cork and Bunni cost more than $20 million between them without a flaw in v4 core.
+
+**What it finds:**
+
+- Permission bits encoded in the deployed hook address that disagree with the callbacks actually implemented
+- Missing PoolManager authentication, and authenticated callbacks that still trust `sender`, `hookData`, or an arbitrary `PoolKey`
+- Pool isolation breaks where state is keyed by less than its full economic domain, so one pool can spend another's assets
+- Custom accounting and delta errors across all four exact-input and exact-output quadrants, including `int128` truncation and return-delta permission gaps
+- Settlement paths (`settle`, `settleFor`, `take`, `clear`, native currency, ERC-6909 claims) that a direct transfer or another pool's funds can satisfy
+- Dynamic-fee and JIT-penalty sequences that reset age, evade penalties, or freeze a manipulated spot price as a trusted checkpoint
+- Shared-custody math and callback liveness bugs, including external dependencies that block withdrawals
+
+The skill treats the hook as one component of a protocol and traces routers, pools, vaults, and protocol-issued tokens alongside it. If `beforeSwap` offsets the native swap into a no-op, the hook is the entire AMM and gets reviewed as one. It reports only when it can show a reachable attacker path, the exact callback and settlement sequence, the false assumption, the broken invariant, and who gains and loses.
+
 ## Contributing
 
 Build a skill that finds real vulnerabilities, the kind that live outside the training distribution, and we'll pay you for it. [Details coming soon.]
