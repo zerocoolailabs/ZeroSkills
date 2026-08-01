@@ -1,5 +1,5 @@
 ---
-name: code-sleuth
+name: slot-sleuth
 description: Analyze EVM smart contracts for storage-safety vulnerabilities that can cause persistent state updates to be lost, overwritten, misdirected, or to collide across proxy or upgrade boundaries.
 ---
 
