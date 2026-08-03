@@ -18,7 +18,7 @@ Zero Skills target what the model doesn't know:
 
 ## Skills
 
-### Slot Sleuth (`code-sleuth/SKILL.md`)
+### Slot Sleuth (`slot-sleuth/SKILL.md`)
 
 EVM storage-safety vulnerability detector. Targets bugs that cause persistent state updates to be lost, overwritten, misdirected, or collide across proxy and upgrade boundaries.
 
