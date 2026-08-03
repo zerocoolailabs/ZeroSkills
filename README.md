@@ -68,13 +68,15 @@ Uniswap v4 hook and integration detector. The PoolManager sequences callbacks, r
 
 **What it finds:**
 
-- Permission bits encoded in the deployed hook address that disagree with the callbacks actually implemented
+- Permission bits encoded in the deployed hook address that disagree with callbacks, upgrades, or privileged configuration
 - Missing PoolManager authentication, and authenticated callbacks that still trust `sender`, `hookData`, or an arbitrary `PoolKey`
 - Pool isolation breaks where state is keyed by less than its full economic domain, so one pool can spend another's assets
 - Custom accounting and delta errors across all four exact-input and exact-output quadrants, including `int128` truncation and return-delta permission gaps
 - Settlement paths (`settle`, `settleFor`, `take`, `clear`, native currency, ERC-6909 claims) that a direct transfer or another pool's funds can satisfy
 - Dynamic-fee and JIT-penalty sequences that reset age, evade penalties, or freeze a manipulated spot price as a trusted checkpoint
-- Shared-custody math and callback liveness bugs, including external dependencies that block withdrawals
+- Oracle and external-dependency failures involving stale or manipulable prices, unit mismatches, sequencer or cross-chain state, and blocked exits
+- Custom-curve and shared-custody math bugs across fixed-point scales, boundary conditions, rounding cycles, and recursive receipt-token pools
+- Callback liveness bugs caused by reentrancy, malformed returns, state growth, or gas exhaustion
 
 The skill treats the hook as one component of a protocol and traces routers, pools, vaults, and protocol-issued tokens alongside it. If `beforeSwap` offsets the native swap into a no-op, the hook is the entire AMM and gets reviewed as one. It reports only when it can show a reachable attacker path, the exact callback and settlement sequence, the false assumption, the broken invariant, and who gains and loses.
 

@@ -24,6 +24,8 @@ Otherwise do not force findings.
 
 Decode the 14 permission bits from the deployed hook address. Compare them with implemented callbacks, `getHookPermissions()`, constructor checks, deployment inputs, tests, and runtime bytecode.
 
+Trace every privileged path that can change the implementation, trusted routers, accepted pool domains, pricing dependencies, fees, or exit behavior. Verify upgrades preserve storage layout and the callback/address-bit invariants. Exercise role transfer, renunciation, pause, and emergency controls against the deployed configuration.
+
 Check for:
 
 - implemented callbacks without encoded permissions
@@ -43,7 +45,7 @@ For every sensitive callback:
 
 - validate the complete intended `PoolKey` or `PoolId`
 - treat callback `sender` as an operator or router unless the flow proves it is the economic user
-- treat `hookData` as untrusted unless it binds chain, hook, PoolId, operation, direction, amount, limits, payer, recipient, nonce, and deadline
+- treat `hookData` as untrusted; when it authorizes or prices an action, bind every security-relevant domain element, such as chain, hook, PoolId, operation, direction, amount, limits, payer, recipient, nonce, and deadline
 - test the trusted router through another route or pool
 - create hostile pools with fake or reversed currencies, alternate fees or tick spacing, and protocol-issued receipt or LP tokens
 - test fee-on-transfer, rebasing, callback-enabled, pausable, freezable, blacklistable, and unusual-decimal tokens when the hook's accounting claims to support them
@@ -76,6 +78,8 @@ Review all four swap quadrants. The specified currency is:
 
 Trace `amountSpecified`, `BeforeSwapDelta`, native swap delta, after-swap delta, hook delta, caller delta, and final balances. Check sign direction, token ordering, `int128` truncation, signed-to-unsigned casts, return-delta permissions, exact-output fills, and slippage after hook adjustments.
 
+Track transient deltas per address and currency. Do not accept a cross-account or cross-currency sum as proof of settlement; every outstanding currency delta must reach zero before the unlock ends.
+
 If `beforeSwap` offsets the native swap into a no-op, treat the hook as the complete AMM. Verify conservation, available liquidity, pricing, fees, slippage, exact-output fill, and rounding.
 
 Trace every unlock branch through `settle`, `settleFor`, `take`, ERC-6909 claims, native currency, and `clear`. Test direct transfers and donations before settlement. Reject absolute-balance accounting that lets another pool's assets satisfy the current operation.
@@ -85,6 +89,8 @@ Report when an asset ledger shows that an attacker gains value, another user or 
 ### 5) Dynamic fees, JIT penalties, and time state
 
 Separate the dynamic-fee marker, stored LP fee, and per-swap override. Verify initialization, override flags, bounds, and persistent-update authority.
+
+For every oracle or external price input, verify its source, units, decimals, freshness, observation window, manipulation resistance, invalid-value handling, and sequencer liveness or cross-chain finality when applicable. Test stale, reverted, delayed, and out-of-order updates.
 
 Test these sequences:
 
@@ -102,7 +108,9 @@ Report when an attacker can reset age, evade a penalty, capture accrued value, c
 
 ### 6) Math, shared custody, and callback liveness
 
-For range, vault, or custom-curve hooks, test non-aligned ticks, minimum and maximum usable ticks, exact boundary crossings, empty ranges, single-wei liquidity, first deposits, donations, repeated minimum withdrawals, and deposit-withdraw round trips. Bound loops over ticks, orders, epochs, and positions.
+For range, vault, or custom-curve hooks, trace units and rounding through every conversion. Test zero and maximum inputs, `type(int256).min`, zero denominators, cast bounds, mixed token-decimal and fixed-point scales, discontinuities, monotonicity, invertibility, and cumulative drift.
+
+Test non-aligned ticks, minimum and maximum usable ticks, exact boundary crossings, empty ranges, single-wei liquidity, first deposits, donations, repeated minimum withdrawals, and deposit-withdraw round trips. Bound loops over ticks, orders, epochs, and positions.
 
 Never treat the hook's whole token balance as one pool's reserves. Account for vault yield, rebases, fees, ERC-6909 claims, and recursive pools made from the hook's own receipt or LP token.
 
@@ -111,7 +119,9 @@ Trace external calls made during callbacks. Test:
 - cross-pool and cross-operation reentrancy while pending context is live
 - read-only observation of incomplete accounting
 - overwritten pending context
-- malformed returns, selective reverts, and gas exhaustion
+- malformed, false, or ignored external-call returns and selective reverts
+- ERC-20/777, ERC-721/1155, and flash-loan callbacks
+- worst-case gas growth as state accumulates, including hot-path storage writes and external calls
 - dependencies that fail during swaps, liquidity changes, or emergency withdrawal
 
 Classify each dependency path. Safety checks may need to fail closed. Optional rewards, cleanup, and integrations must not block safe exits. Do not accept stale pricing silently as a fallback.
