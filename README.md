@@ -80,6 +80,21 @@ Uniswap v4 hook and integration detector. The PoolManager sequences callbacks, r
 
 The skill treats the hook as one component of a protocol and traces routers, pools, vaults, and protocol-issued tokens alongside it. If `beforeSwap` offsets the native swap into a no-op, the hook is the entire AMM and gets reviewed as one. It reports only when it can show a reachable attacker path, the exact callback and settlement sequence, the false assumption, the broken invariant, and who gains and loses.
 
+### Test Terminator (`test-terminator/SKILL.md`)
+
+Test-suite analysis skill. Treats existing tests and missing coverage as security intelligence, then traces each clue into production and reports only reachable vulnerabilities with concrete security impact.
+
+**What it finds:**
+
+- Production paths that violate invariants encoded by assertions, expected reverts, and postconditions
+- Security assumptions created by fixtures, mocks, seeded state, and trusted dependencies
+- Missing and one-sided coverage around value-bearing functions and terminal state transitions
+- Reachable failures hidden by fuzz filters, skipped cases, TODOs, and test workarounds
+- Gaps between what test names and comments promise and what their assertions prove
+- Conflicting assumptions across unit, integration, invariant, and end-to-end suites
+
+Running for six months, Test Terminator has contributed to 84 verified critical, high, and medium findings (10 critical, 36 high, 38 medium).
+
 ## Contributing
 
 Build a skill that finds real vulnerabilities, the kind that live outside the training distribution, and we'll pay you for it. [Details coming soon.]
